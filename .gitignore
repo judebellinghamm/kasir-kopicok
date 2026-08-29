@@ -1,0 +1,23 @@
+# 1. Block File AI (Wajib)
+.agents/
+.codex/
+.impeccable/
+skills-lock.json
+
+# 2. Block File Frontend (Nuxt)
+frontend/node_modules/
+frontend/.output/
+frontend/.nuxt/
+frontend/.env
+frontend/.env.*
+
+# 3. Block File Backend (Go & DB)
+backend/*.exe
+backend/kopicok-api
+backend/.env
+backend/.env.*
+
+# 4. Block OS & Testing Files
+.DS_Store
+Thumbs.db
+testsprite_tests/

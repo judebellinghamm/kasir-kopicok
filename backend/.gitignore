@@ -1,0 +1,6 @@
+.env
+.cache/
+bin/
+coverage.out
+public/uploads/*
+!public/uploads/.gitkeep

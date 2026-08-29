@@ -1,0 +1,155 @@
+
+@import "@fontsource-variable/geist";
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Geist Variable", "SF Pro Display", "Helvetica Neue", sans-serif;
+  --font-mono: "SFMono-Regular", "SF Mono", Consolas, monospace;
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.5rem;
+  --background: #f7f6f3;
+  --foreground: #111111;
+  --card: #ffffff;
+  --card-foreground: #111111;
+  --popover: #ffffff;
+  --popover-foreground: #111111;
+  --primary: #111111;
+  --primary-foreground: #ffffff;
+  --secondary: #efeeeb;
+  --secondary-foreground: #2f3437;
+  --muted: #efeeeb;
+  --muted-foreground: #686662;
+  --accent: #edf3ec;
+  --accent-foreground: #346538;
+  --destructive: #9f2f2d;
+  --border: #e0dfdc;
+  --input: #d8d7d3;
+  --ring: #57534e;
+  --chart-1: #346538;
+  --chart-2: #1f6c9f;
+  --chart-3: #956400;
+  --chart-4: #9f2f2d;
+  --chart-5: #686662;
+  --sidebar: #fbfbfa;
+  --sidebar-foreground: #111111;
+  --sidebar-primary: #111111;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #edf3ec;
+  --sidebar-accent-foreground: #346538;
+  --sidebar-border: #e0dfdc;
+  --sidebar-ring: #57534e;
+}
+
+.dark {
+  --background: #171715;
+  --foreground: #f7f6f3;
+  --card: #20201e;
+  --card-foreground: #f7f6f3;
+  --popover: #20201e;
+  --popover-foreground: #f7f6f3;
+  --primary: #f7f6f3;
+  --primary-foreground: #171715;
+  --secondary: #2a2926;
+  --secondary-foreground: #f7f6f3;
+  --muted: #2a2926;
+  --muted-foreground: #aaa8a2;
+  --accent: #273126;
+  --accent-foreground: #c9ddc7;
+  --destructive: #e28d8b;
+  --border: #373632;
+  --input: #46443f;
+  --ring: #aaa8a2;
+  --chart-1: #9fc49c;
+  --chart-2: #91bfda;
+  --chart-3: #d6b568;
+  --chart-4: #df9694;
+  --chart-5: #aaa8a2;
+  --sidebar: #1c1c1a;
+  --sidebar-foreground: #f7f6f3;
+  --sidebar-primary: #f7f6f3;
+  --sidebar-primary-foreground: #171715;
+  --sidebar-accent: #273126;
+  --sidebar-accent-foreground: #c9ddc7;
+  --sidebar-border: #373632;
+  --sidebar-ring: #aaa8a2;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply min-h-[100dvh] bg-background font-sans text-foreground antialiased selection:bg-accent selection:text-accent-foreground;
+  }
+  button,
+  a,
+  input,
+  select {
+    @apply focus-visible:outline-none;
+  }
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled,
+  input:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
