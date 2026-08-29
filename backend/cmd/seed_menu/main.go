@@ -53,7 +53,16 @@ type seedResult struct {
 	CategoriesReused  int
 	ProductsCreated   int
 	ProductsUpdated   int
+	ProductsSkipped   int
 }
+
+type productSeedAction uint8
+
+const (
+	productSeedCreated productSeedAction = iota
+	productSeedUpdated
+	productSeedSkipped
+)
 
 func main() {
 	if err := run(); err != nil {
@@ -81,18 +90,25 @@ func run() error {
 	}
 	defer db.Close()
 
-	result, err := seedMenu(ctx, db, defaultMenuSeed)
+	forceUpdate := menuSeedForceUpdateEnabled()
+	result, err := seedMenu(ctx, db, defaultMenuSeed, forceUpdate)
 	if err != nil {
 		return err
 	}
 	log.Printf(
-		"menu seed complete: categories_created=%d categories_reused=%d products_created=%d products_updated=%d",
+		"menu seed complete: force_update=%t categories_created=%d categories_reused=%d products_created=%d products_updated=%d products_skipped=%d",
+		forceUpdate,
 		result.CategoriesCreated,
 		result.CategoriesReused,
 		result.ProductsCreated,
 		result.ProductsUpdated,
+		result.ProductsSkipped,
 	)
 	return nil
+}
+
+func menuSeedForceUpdateEnabled() bool {
+	return os.Getenv("SEED_MENU_FORCE_UPDATE") == "1"
 }
 
 func validateMenuSeedTarget(databaseURL string) error {
@@ -114,7 +130,12 @@ func validateMenuSeedTarget(databaseURL string) error {
 	return errors.New("refusing to seed dummy menu data into a non-local PostgreSQL host; set SEED_MENU_ALLOW_REMOTE=1 to confirm")
 }
 
-func seedMenu(ctx context.Context, db *sql.DB, categories []categorySeed) (seedResult, error) {
+func seedMenu(
+	ctx context.Context,
+	db *sql.DB,
+	categories []categorySeed,
+	forceUpdate bool,
+) (seedResult, error) {
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
 	if err != nil {
 		return seedResult{}, fmt.Errorf("begin menu seed transaction: %w", err)
@@ -134,14 +155,19 @@ func seedMenu(ctx context.Context, db *sql.DB, categories []categorySeed) (seedR
 		}
 
 		for _, product := range category.Products {
-			created, err := ensureProduct(ctx, tx, categoryID, product)
+			action, err := ensureProduct(ctx, tx, categoryID, product, forceUpdate)
 			if err != nil {
 				return seedResult{}, err
 			}
-			if created {
+			switch action {
+			case productSeedCreated:
 				result.ProductsCreated++
-			} else {
+			case productSeedUpdated:
 				result.ProductsUpdated++
+			case productSeedSkipped:
+				result.ProductsSkipped++
+			default:
+				return seedResult{}, fmt.Errorf("unknown seed action for product %q", product.Name)
 			}
 		}
 	}
@@ -179,16 +205,23 @@ func ensureCategory(ctx context.Context, tx *sql.Tx, name string) (int64, bool, 
 	return categoryID, true, nil
 }
 
-func ensureProduct(ctx context.Context, tx *sql.Tx, categoryID int64, product productSeed) (bool, error) {
+func ensureProduct(
+	ctx context.Context,
+	tx *sql.Tx,
+	categoryID int64,
+	product productSeed,
+	forceUpdate bool,
+) (productSeedAction, error) {
 	var productID int64
 	err := tx.QueryRowContext(ctx, `
 		SELECT id
 		FROM products
 		WHERE LOWER(name) = LOWER($1)
+			AND category_id = $2
 		ORDER BY id
 		LIMIT 1
 		FOR UPDATE
-	`, product.Name).Scan(&productID)
+	`, product.Name, categoryID).Scan(&productID)
 	if errors.Is(err, sql.ErrNoRows) {
 		_, insertErr := tx.ExecContext(ctx, `
 			INSERT INTO products (category_id, name, price, stock, availability_status)
@@ -201,12 +234,15 @@ func ensureProduct(ctx context.Context, tx *sql.Tx, categoryID int64, product pr
 			models.ProductAvailabilityAvailable,
 		)
 		if insertErr != nil {
-			return false, fmt.Errorf("insert seed product %q: %w", product.Name, insertErr)
+			return productSeedCreated, fmt.Errorf("insert seed product %q: %w", product.Name, insertErr)
 		}
-		return true, nil
+		return productSeedCreated, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("find seed product %q: %w", product.Name, err)
+		return productSeedSkipped, fmt.Errorf("find seed product %q: %w", product.Name, err)
+	}
+	if !forceUpdate {
+		return productSeedSkipped, nil
 	}
 
 	result, err := tx.ExecContext(ctx, `
@@ -227,14 +263,14 @@ func ensureProduct(ctx context.Context, tx *sql.Tx, categoryID int64, product pr
 		models.ProductAvailabilityAvailable,
 	)
 	if err != nil {
-		return false, fmt.Errorf("update seed product %q: %w", product.Name, err)
+		return productSeedUpdated, fmt.Errorf("update seed product %q: %w", product.Name, err)
 	}
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
-		return false, fmt.Errorf("read seed product %q update count: %w", product.Name, err)
+		return productSeedUpdated, fmt.Errorf("read seed product %q update count: %w", product.Name, err)
 	}
 	if rowsAffected != 1 {
-		return false, fmt.Errorf("seed product %q update affected %d rows", product.Name, rowsAffected)
+		return productSeedUpdated, fmt.Errorf("seed product %q update affected %d rows", product.Name, rowsAffected)
 	}
-	return false, nil
+	return productSeedUpdated, nil
 }

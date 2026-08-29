@@ -6,8 +6,10 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -22,7 +24,10 @@ import (
 	"kopicok/backend/internal/uploads"
 )
 
-const defaultServerAddress = ":8080"
+const (
+	defaultServerAddress  = ":8080"
+	serverShutdownTimeout = 15 * time.Second
+)
 
 func main() {
 	environmentFile, err := loadEnvironmentFile()
@@ -55,7 +60,17 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer db.Close()
+	databaseClosed := false
+	closeDatabase := func() {
+		if databaseClosed {
+			return
+		}
+		databaseClosed = true
+		if err := db.Close(); err != nil {
+			log.Printf("PostgreSQL connection pool close failed: %v", err)
+		}
+	}
+	defer closeDatabase()
 
 	tokenManager, err := services.NewJWTManager(authConfig.JWTSecret, authConfig.JWTTTL)
 	if err != nil {
@@ -118,10 +133,48 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	log.Printf("KopiCok API listening on %s", serverAddress)
-	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	shutdownSignal, stopShutdownSignal := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+		syscall.SIGTERM,
+	)
+	defer stopShutdownSignal()
+
+	serverErrors := make(chan error, 1)
+	go func() {
+		log.Printf("KopiCok API listening on %s", serverAddress)
+		serverErrors <- server.ListenAndServe()
+	}()
+
+	select {
+	case err := <-serverErrors:
+		closeDatabase()
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatal(err)
+		}
+		return
+	case <-shutdownSignal.Done():
+		// Restore the default signal behavior so a second interrupt can force
+		// termination if graceful shutdown cannot finish promptly.
+		stopShutdownSignal()
+		log.Printf("KopiCok API shutdown signal received; allowing up to %s for active requests", serverShutdownTimeout)
+	}
+
+	shutdownContext, cancelShutdown := context.WithTimeout(context.Background(), serverShutdownTimeout)
+	defer cancelShutdown()
+	if err := server.Shutdown(shutdownContext); err != nil {
+		log.Printf("KopiCok API graceful HTTP shutdown failed: %v", err)
+		if closeErr := server.Close(); closeErr != nil {
+			log.Printf("KopiCok API forced HTTP close failed: %v", closeErr)
+		}
+	}
+
+	if err := <-serverErrors; err != nil && !errors.Is(err, http.ErrServerClosed) {
+		closeDatabase()
 		log.Fatal(err)
 	}
+	closeDatabase()
+	log.Print("KopiCok API shutdown complete")
 }
 
 func resolveUploadDirectory() string {

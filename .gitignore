@@ -1,23 +1,49 @@
-# 1. Block File AI (Wajib)
+
+# 1. AI Agents & Context Files (Wajib)
+AGENTS.md
+ARCHITECTURE.md
+MEMORY.md
+PLANS.md
+PRD.md
 .agents/
 .codex/
 .impeccable/
 skills-lock.json
+.cline/
+.roo/
+.cursor/
 
-# 2. Block File Frontend (Nuxt)
+# 2. Frontend (Nuxt / Node.js)
 frontend/node_modules/
 frontend/.output/
 frontend/.nuxt/
-frontend/.env
-frontend/.env.*
+frontend/.nitro/
+frontend/.cache/
+frontend/dist/
 
-# 3. Block File Backend (Go & DB)
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# 3. Backend (Go)
 backend/*.exe
 backend/kopicok-api
+backend/*.out
+backend/*.test
+
+# 4. Environment Variables / Secrets
+.env
+.env.*
+frontend/.env
+frontend/.env.*
 backend/.env
 backend/.env.*
 
-# 4. Block OS & Testing Files
+# 5. OS, IDE & Testing
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
 testsprite_tests/
