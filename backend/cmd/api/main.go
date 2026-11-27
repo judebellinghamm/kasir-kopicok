@@ -205,7 +205,19 @@ func newApplicationHandler(apiHandler http.Handler, uploadDirectory string) http
 		fileServer.ServeHTTP(w, r)
 	})
 	mux.Handle("/", apiHandler)
-	return mux
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Origin, Content-Type, Authorization, ngrok-skip-browser-warning")
+
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+
+		mux.ServeHTTP(w, r)
+	})
 }
 
 func loadEnvironmentFile() (string, error) {
