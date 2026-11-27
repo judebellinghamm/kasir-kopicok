@@ -1,8 +1,9 @@
 import tailwindcss from "@tailwindcss/vite";
 
-const backendBaseUrl = process.env.BACKEND_BASE_URL || "http://localhost:8080";
+const backendBaseUrl =
+  import.meta.env.BACKEND_BASE_URL || "http://localhost:8080";
 const websocketBaseUrl =
-  process.env.NUXT_PUBLIC_WEBSOCKET_BASE_URL ||
+  import.meta.env.NUXT_PUBLIC_WEBSOCKET_BASE_URL ||
   backendBaseUrl.replace(/^http/, "ws");
 
 export default defineNuxtConfig({
